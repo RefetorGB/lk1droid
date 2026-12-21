@@ -1,0 +1,37 @@
+name: Inspect 2
+on:
+  workflow_dispatch:
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: imxieyi/Kernarium
+          path: src
+          fetch-depth: 1
+      - name: Collect
+        run: |
+          cd src
+          C=Andarium/AndariumCore/Sources/AndariumCore
+          show() { echo; echo "=== $1 ==="; head -n "${2:-250}" "$1" 2>/dev/null; }
+          {
+            show Andarium/README.md 200
+            show docs/README.md 120
+            show docs/testing.md 150
+            show $C/MemoryPolicy.swift 400
+            show $C/Limits.swift 250
+            show $C/HostDevice.swift 250
+            show $C/EntitlementNotice.swift 120
+            show $C/StartPlan.swift 220
+            show $C/Guest.swift 250
+            echo; echo "=== workflows ==="; ls .github/workflows 2>/dev/null
+            for f in .github/workflows/*.yml; do show "$f" 220; done
+            echo; echo "=== app files ==="; find Andarium/Andarium -maxdepth 3 -type f | grep -v -E '\.(png|jpg|xcassets|strings|json)$' | head -250
+            echo; echo "=== project ==="; ls Andarium Andarium/Config 2>/dev/null
+          } > ../inspect2.txt 2>&1
+          wc -c ../inspect2.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernarium-inspect2
+          path: inspect2.txt
