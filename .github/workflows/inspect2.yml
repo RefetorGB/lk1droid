@@ -12,6 +12,7 @@ jobs:
           fetch-depth: 1
       - name: Collect
         run: |
+          set +e
           cd src
           C=Andarium/AndariumCore/Sources/AndariumCore
           show() { echo; echo "=== $1 ==="; head -n "${2:-250}" "$1" 2>/dev/null; }
@@ -31,7 +32,9 @@ jobs:
             echo; echo "=== project ==="; ls Andarium Andarium/Config 2>/dev/null
           } > ../inspect2.txt 2>&1
           wc -c ../inspect2.txt
+          exit 0
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: kernarium-inspect2
           path: inspect2.txt
