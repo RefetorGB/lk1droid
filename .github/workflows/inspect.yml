@@ -1,0 +1,30 @@
+name: Inspect Kernarium source
+on:
+  workflow_dispatch:
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: imxieyi/Kernarium
+          path: src
+          fetch-depth: 1
+      - name: Collect info
+        run: |
+          cd src
+          {
+            echo "=== COMMIT ==="; git log -1 --format='%H %cd %s'
+            echo; echo "=== AGENTS.md ==="; head -400 AGENTS.md 2>/dev/null
+            echo; echo "=== docs/ ==="; ls -R docs 2>/dev/null | head -80
+            echo; echo "=== Andarium/ files ==="; find Andarium -maxdepth 4 -type f | grep -v -E '\.(png|jpg|xcassets)' | head -250
+            echo; echo "=== entitlements ==="; find Andarium -name '*.entitlements' -exec sh -c 'echo "--- $1"; cat "$1"' _ {} \;
+            echo; echo "=== memory-related code ==="
+            grep -rn -i -E 'os_proc_available_memory|physicalMemory|memorySize|memoryMB|ramSize|ramMB|increased.?memory|not enough memory|out of memory' Andarium --include=*.swift --include=*.m --include=*.mm --include=*.h --include=*.cpp --include=*.c 2>/dev/null | head -200
+            echo; echo "=== VM config / start ==="
+            grep -rn -i -E 'class .*(VM|Machine|Guest|Instance|Runtime)[A-Za-z]*|func (start|boot|launch|create)[A-Za-z]*' Andarium --include=*.swift 2>/dev/null | head -150
+          } > ../inspect.txt 2>&1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernarium-inspect
+          path: inspect.txt
